@@ -1,0 +1,7 @@
+{
+  "tool_name": "Bash",
+  "tool_input_preview": "{\"command\":\"ls /Users/edgar/wiki/vault/sources/ /Users/edgar/wiki/vault/entities/ /Users/edgar/wiki/vault/assets/ 2>/dev/null; echo \\\"---\\\"; ls /Users/edgar/wiki/vault/entities/theories 2>/dev/null | ...",
+  "error": "Exit code 128\n/Users/edgar/wiki/vault/assets/:\nbapna_etal2025_dataanalystbot_architecture.png\ncheng_etal2025_decision_correctness.png\ncheng_etal2025_lexma_framework.png\nimage_000003_1870dee144bde9e968841ed3593351c916c62a60f23dd9b6774e354655bf5a9f.png\nimage_000005_9b8a7ac6f8da96a47063b57b26e8fa257c9689ba131b917e140ecc366422c283.png\nimage_000013_ad99489f43206744c717213603ac9bb006839ca5d05c2a125b263c05d6b0561f.png\nimage_000014_34a8837136f4fe813282439a5a7af181b2bdf30662671d860e6da2fdbc425066.png\nli_...",
+  "timestamp": "2026-04-19T23:11:38.512Z",
+  "retry_count": 1
+}

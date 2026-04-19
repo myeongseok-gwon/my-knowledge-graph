@@ -1,0 +1,235 @@
+{
+  "main": {
+    "id": "1921d71528788551",
+    "type": "split",
+    "children": [
+      {
+        "id": "888db5f175da0bf0",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "e40b6c6a3a9fc0b3",
+            "type": "leaf",
+            "state": {
+              "type": "markdown",
+              "state": {
+                "file": "sources/cheng_etal2025_lexma.md",
+                "mode": "source",
+                "source": true
+              },
+              "icon": "lucide-file",
+              "title": "cheng_etal2025_lexma"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "vertical"
+  },
+  "left": {
+    "id": "c582780dbb9de47f",
+    "type": "split",
+    "children": [
+      {
+        "id": "d881151fb745692c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "484852b5479dcedd",
+            "type": "leaf",
+            "state": {
+              "type": "file-explorer",
+              "state": {
+                "sortOrder": "alphabetical",
+                "autoReveal": false
+              },
+              "icon": "lucide-folder-closed",
+              "title": "Files"
+            }
+          },
+          {
+            "id": "39f9a978729c43f8",
+            "type": "leaf",
+            "state": {
+              "type": "search",
+              "state": {
+                "query": "",
+                "matchingCase": false,
+                "explainSearch": false,
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical"
+              },
+              "icon": "lucide-search",
+              "title": "Search"
+            }
+          },
+          {
+            "id": "8d6b56379d86fadf",
+            "type": "leaf",
+            "state": {
+              "type": "bookmarks",
+              "state": {},
+              "icon": "lucide-bookmark",
+              "title": "Bookmarks"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300
+  },
+  "right": {
+    "id": "f565e655b2449daf",
+    "type": "split",
+    "children": [
+      {
+        "id": "cf779eede9c7e81c",
+        "type": "tabs",
+        "children": [
+          {
+            "id": "3ba1e0ffa23308b9",
+            "type": "leaf",
+            "state": {
+              "type": "backlink",
+              "state": {
+                "file": "entities/methods/Difference-in-Differences.md",
+                "collapseAll": false,
+                "extraContext": false,
+                "sortOrder": "alphabetical",
+                "showSearch": false,
+                "searchQuery": "",
+                "backlinkCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-coming-in",
+              "title": "Backlinks for Difference-in-Differences"
+            }
+          },
+          {
+            "id": "9dfd1a66b8b95b86",
+            "type": "leaf",
+            "state": {
+              "type": "outgoing-link",
+              "state": {
+                "file": "entities/methods/Difference-in-Differences.md",
+                "linksCollapsed": false,
+                "unlinkedCollapsed": true
+              },
+              "icon": "links-going-out",
+              "title": "Outgoing links from Difference-in-Differences"
+            }
+          },
+          {
+            "id": "6106e43999562f84",
+            "type": "leaf",
+            "state": {
+              "type": "tag",
+              "state": {
+                "sortOrder": "frequency",
+                "useHierarchy": true,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-tags",
+              "title": "Tags"
+            }
+          },
+          {
+            "id": "5b5697374bffd873",
+            "type": "leaf",
+            "state": {
+              "type": "all-properties",
+              "state": {
+                "sortOrder": "frequency",
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-archive",
+              "title": "All properties"
+            }
+          },
+          {
+            "id": "0b225b1dc73a78b1",
+            "type": "leaf",
+            "state": {
+              "type": "outline",
+              "state": {
+                "file": "entities/methods/Difference-in-Differences.md",
+                "followCursor": false,
+                "showSearch": false,
+                "searchQuery": ""
+              },
+              "icon": "lucide-list",
+              "title": "Outline of Difference-in-Differences"
+            }
+          }
+        ]
+      }
+    ],
+    "direction": "horizontal",
+    "width": 300,
+    "collapsed": true
+  },
+  "left-ribbon": {
+    "hiddenItems": {
+      "switcher:Open quick switcher": false,
+      "graph:Open graph view": false,
+      "canvas:Create new canvas": false,
+      "daily-notes:Open today's daily note": false,
+      "templates:Insert template": false,
+      "command-palette:Open command palette": false,
+      "bases:Create new base": false
+    }
+  },
+  "active": "e40b6c6a3a9fc0b3",
+  "lastOpenFiles": [
+    "_site/assets/liu_etal2025_attention_distributions.png",
+    "_site/assets/li_etal2026_treatment_effects.png",
+    "_site/assets/li_etal2026_mechanisms.png",
+    "_site/assets/image_000014_34a8837136f4fe813282439a5a7af181b2bdf30662671d860e6da2fdbc425066.png",
+    "_site/assets/image_000013_ad99489f43206744c717213603ac9bb006839ca5d05c2a125b263c05d6b0561f.png",
+    "_site/assets/image_000005_9b8a7ac6f8da96a47063b57b26e8fa257c9689ba131b917e140ecc366422c283.png",
+    "_site/assets/image_000003_1870dee144bde9e968841ed3593351c916c62a60f23dd9b6774e354655bf5a9f.png",
+    "_site/assets/cheng_etal2025_lexma_framework.png",
+    "_site/assets/cheng_etal2025_decision_correctness.png",
+    "_site/assets/bapna_etal2025_dataanalystbot_architecture.png",
+    "_site/index.html",
+    "_site/graph.json",
+    "_site/assets",
+    "_site",
+    "entities/theories/Cognitive Load Theory.md",
+    "entities/metrics/Flesch-Kincaid Grade Level.md",
+    "entities/methods/Bayesian Model Averaging.md",
+    "entities/datasets/HMDA.md",
+    "entities/constructs/Active Listening.md",
+    "entities/metrics/F1 Score.md",
+    "entities/methods/Synthetic Data Experiment.md",
+    "entities/theories/Channel Complementarity and Cannibalization.md",
+    "entities/metrics/Politeness Density.md",
+    "entities/metrics/Accuracy.md",
+    "entities/theories/Adaptive Selling Theory.md",
+    "Clippings/Emotion Concepts and their Function in a Large Language Model.md",
+    "sources/cheng_etal2025_lexma.md",
+    "entities/methods/SHAP.md",
+    "sources/chakraborty_etal2025_persuasion_ai.md",
+    "entities/metrics",
+    "entities/datasets",
+    "Clippings",
+    "entities/methods/Group Relative Policy Optimization.md",
+    "sources/bapna_etal2025_agentic_ai_analytics.md",
+    "entities/methods/Human Evaluation.md",
+    "entities/methods/Low-Rank Adaptation.md",
+    "entities/constructs/Decision Correctness.md",
+    "entities/constructs/Explanation Quality.md",
+    "assets/cheng_etal2025_decision_correctness.png",
+    "entities/theories/Zone of Proximal Development.md",
+    "sources/li_etal2026_chatgpt_learning.md",
+    "entities/methods/Difference-in-Differences.md",
+    "entities/methods/Random Forest.md",
+    "assets",
+    "_converted/papers/chakraborty_etal2024_persuasion_ai/_converted/papers/chakraborty_etal2024_persuasion_ai/novel_concise_chakraborty-et-al-2024-can-ai-and-ai-hybrids-detect-persuasion-skills-salesforce-hiring-with-conversational-video_artifacts",
+    "_converted/papers/chakraborty_etal2024_persuasion_ai/_converted/papers/chakraborty_etal2024_persuasion_ai"
+  ]
+}

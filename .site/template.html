@@ -1,0 +1,724 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>My Knowledge Network</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
+
+<style>
+  :root {
+    --bg: #0b0e14;
+    --bg2: #111520;
+    --bg3: #181d2a;
+    --border: rgba(255,255,255,0.07);
+    --text: #c8d0e0;
+    --text-dim: #5a6480;
+    --text-bright: #edf0f8;
+    --panel-w: 440px;
+
+    --c-source:    oklch(72% 0.12 72);
+    --c-construct: oklch(68% 0.18 290);
+    --c-dataset:   oklch(68% 0.18 168);
+    --c-method:    oklch(68% 0.18 46);
+    --c-metric:    oklch(68% 0.18 218);
+    --c-theory:    oklch(68% 0.18 352);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+    opacity: 0.028;
+  }
+
+  #graph-container { position: fixed; inset: 0; z-index: 1; }
+  svg#graph { width: 100%; height: 100%; cursor: grab; }
+  svg#graph:active { cursor: grabbing; }
+
+  .link { stroke: rgba(255,255,255,0.08); stroke-width: 1; transition: stroke 0.2s; }
+  .link.highlighted { stroke: rgba(255,255,255,0.35); stroke-width: 1.5; }
+
+  .node-circle { cursor: pointer; transition: r 0.15s; filter: drop-shadow(0 0 0px currentColor); }
+  .node-group:hover .node-circle { filter: drop-shadow(0 0 8px currentColor); }
+  .node-group.selected .node-circle {
+    filter: drop-shadow(0 0 12px currentColor) drop-shadow(0 0 24px currentColor);
+    stroke: rgba(255,255,255,0.5); stroke-width: 1.5;
+  }
+
+  .node-label {
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 11px; font-weight: 400;
+    fill: rgba(200,208,224,0.75);
+    pointer-events: none;
+    text-shadow: 0 0 8px rgba(0,0,0,1), 0 1px 3px rgba(0,0,0,1);
+  }
+
+  #header { position: fixed; top: 0; left: 0; z-index: 10; padding: 28px 32px; pointer-events: none; }
+  #header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-bright); margin-bottom: 4px; }
+  #header p { font-size: 12px; color: var(--text-dim); font-weight: 300; letter-spacing: 0.02em; }
+
+  #controls { position: fixed; top: 24px; right: 24px; z-index: 10; display: flex; align-items: center; gap: 10px; }
+
+  #search-wrap { position: relative; }
+  #search {
+    background: rgba(255,255,255,0.04);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 12px;
+    padding: 8px 12px 8px 32px;
+    width: 200px;
+    outline: none;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  #search::placeholder { color: var(--text-dim); }
+  #search:focus { border-color: rgba(255,255,255,0.2); background: rgba(255,255,255,0.07); }
+  .search-icon {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    color: var(--text-dim); font-size: 12px; pointer-events: none;
+  }
+
+  #legend { position: fixed; bottom: 28px; left: 28px; z-index: 10; display: flex; flex-direction: column; gap: 8px; }
+  .legend-section-label {
+    font-size: 9px; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--text-dim); margin-bottom: 2px;
+  }
+  .legend-item { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 3px 0; transition: opacity 0.2s; }
+  .legend-item:hover { opacity: 0.7; }
+  .legend-item.dimmed { opacity: 0.25; }
+  .legend-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .legend-label { font-size: 12px; color: var(--text); }
+  .legend-sep { height: 1px; background: var(--border); margin: 4px 0; }
+
+  #stats { position: fixed; bottom: 28px; right: 28px; z-index: 10; text-align: right; }
+  #stats span { font-size: 11px; color: var(--text-dim); display: block; line-height: 1.8; }
+  #stats b { color: var(--text); font-weight: 500; }
+
+  #panel {
+    position: fixed; top: 0; right: 0; bottom: 0; z-index: 20;
+    width: var(--panel-w);
+    background: var(--bg2);
+    border-left: 1px solid var(--border);
+    transform: translateX(100%);
+    transition: transform 0.35s cubic-bezier(0.32, 0.72, 0, 1);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+  }
+  #panel.open { transform: translateX(0); }
+
+  #panel-header { padding: 24px 24px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+  #panel-type-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    padding: 3px 10px; border-radius: 20px; margin-bottom: 14px;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+  }
+  #panel-type-badge .badge-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  #panel-title {
+    font-size: 22px; font-weight: 600; letter-spacing: -0.02em;
+    color: var(--text-bright); line-height: 1.3; margin-bottom: 10px;
+    font-family: 'Lora', serif;
+  }
+  #panel-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+  .meta-tag {
+    font-size: 10px; padding: 2px 8px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 4px; color: var(--text-dim);
+  }
+  #panel-body {
+    flex: 1; overflow-y: auto; padding: 28px 24px;
+    scrollbar-width: thin; scrollbar-color: rgba(255,255,255,0.1) transparent;
+  }
+
+  #panel-body h1, #panel-body h2, #panel-body h3, #panel-body h4 {
+    font-family: 'Lora', serif; color: var(--text-bright);
+    margin-bottom: 12px; line-height: 1.35;
+  }
+  #panel-body h1 { font-size: 20px; margin-top: 0; }
+  #panel-body h2 { font-size: 16px; margin-top: 28px; padding-bottom: 6px; border-bottom: 1px solid var(--border); }
+  #panel-body h3 { font-size: 14px; margin-top: 20px; color: var(--text); }
+  #panel-body h4 { font-size: 13px; margin-top: 16px; color: var(--text); }
+  #panel-body p  { font-size: 13.5px; line-height: 1.8; color: var(--text); margin-bottom: 14px; font-family: 'Lora', serif; }
+  #panel-body ul, #panel-body ol { padding-left: 20px; margin-bottom: 14px; }
+  #panel-body li { font-size: 13px; line-height: 1.7; color: var(--text); margin-bottom: 4px; font-family: 'Lora', serif; }
+  #panel-body strong { color: var(--text-bright); font-weight: 600; }
+  #panel-body em { font-style: italic; color: #9aa5c0; }
+  #panel-body code {
+    font-family: 'SF Mono', 'Fira Code', monospace;
+    font-size: 11.5px; background: rgba(255,255,255,0.07);
+    padding: 1px 5px; border-radius: 3px; color: var(--c-dataset);
+  }
+  #panel-body pre {
+    background: rgba(0,0,0,0.35); border: 1px solid var(--border);
+    border-radius: 8px; padding: 16px; overflow-x: auto; margin-bottom: 16px;
+  }
+  #panel-body pre code { background: none; padding: 0; font-size: 11px; color: var(--text); }
+  #panel-body blockquote {
+    border-left: 3px solid var(--c-construct);
+    padding-left: 16px; margin: 0 0 16px;
+    font-style: italic; color: #8090b0; font-family: 'Lora', serif;
+  }
+  #panel-body hr { border: none; border-top: 1px solid var(--border); margin: 20px 0; }
+  #panel-body table {
+    width: 100%; border-collapse: collapse; margin-bottom: 16px;
+    font-family: 'Space Grotesk', sans-serif; font-size: 12px;
+  }
+  #panel-body th, #panel-body td {
+    padding: 8px 10px; border-bottom: 1px solid var(--border);
+    text-align: left; vertical-align: top; color: var(--text);
+  }
+  #panel-body th { color: var(--text-bright); font-weight: 600; font-size: 11px; text-transform: uppercase; letter-spacing: 0.05em; }
+  #panel-body mark { background: rgba(255, 230, 120, 0.14); color: #f0e6c8; padding: 0 2px; border-radius: 2px; }
+  #panel-body .wikilink {
+    color: var(--text-bright); text-decoration: none;
+    border-bottom: 1px dashed rgba(255,255,255,0.2); cursor: pointer;
+  }
+  #panel-body .wikilink:hover { border-bottom-color: rgba(255,255,255,0.6); }
+  #panel-body .wikilink-dead { color: var(--text-dim); border-bottom: 1px dotted rgba(255,255,255,0.12); cursor: help; }
+  #panel-body img.md-img {
+    max-width: 100%; height: auto; border-radius: 6px;
+    margin: 12px 0; border: 1px solid var(--border);
+  }
+
+  .connected-nodes { margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--border); }
+  .connected-label {
+    font-size: 10px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-dim); margin-bottom: 10px;
+  }
+  .connected-chip {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 4px 10px; border-radius: 20px;
+    border: 1px solid var(--border); background: rgba(255,255,255,0.03);
+    font-size: 11px; cursor: pointer; margin: 0 4px 6px 0;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .connected-chip:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,255,255,0.2); }
+  .chip-dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  #panel-close {
+    position: absolute; top: 20px; right: 20px;
+    background: none; border: none; cursor: pointer;
+    color: var(--text-dim); font-size: 18px; line-height: 1;
+    width: 28px; height: 28px;
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 6px;
+    transition: background 0.15s, color 0.15s;
+  }
+  #panel-close:hover { background: rgba(255,255,255,0.08); color: var(--text); }
+
+  #mobile-bar {
+    display: none;
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 15;
+    background: rgba(11,14,20,0.92);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-top: 1px solid var(--border);
+    padding: 10px 16px 14px;
+    gap: 10px;
+    align-items: center;
+  }
+  #mobile-bar #search-mobile {
+    flex: 1; width: 100%;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    font-family: 'Space Grotesk', sans-serif;
+    font-size: 14px;
+    padding: 10px 14px 10px 36px;
+    outline: none;
+  }
+  #mobile-bar #search-mobile:focus { border-color: rgba(255,255,255,0.22); background: rgba(255,255,255,0.09); }
+  #mobile-bar .search-icon { font-size: 14px; left: 13px; top: 50%; transform: translateY(-50%); }
+
+  #legend-toggle {
+    background: rgba(255,255,255,0.06); border: 1px solid var(--border);
+    border-radius: 10px; color: var(--text);
+    font-family: 'Space Grotesk', sans-serif; font-size: 13px;
+    padding: 10px 14px; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    transition: background 0.15s;
+  }
+  #legend-toggle:hover, #legend-toggle.active { background: rgba(255,255,255,0.12); }
+
+  #legend-sheet {
+    display: none;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 25;
+    background: var(--bg2);
+    border-top: 1px solid var(--border);
+    border-radius: 20px 20px 0 0;
+    padding: 20px 24px 32px;
+    transform: translateY(100%);
+    transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  #legend-sheet.open { transform: translateY(0); }
+  #legend-sheet-handle { width: 36px; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.15); margin: 0 auto 20px; }
+  #legend-sheet .legend-section-label { margin-bottom: 10px; }
+  #legend-sheet .legend-item { padding: 8px 0; }
+  #legend-sheet .legend-label { font-size: 14px; }
+  #legend-sheet .legend-dot { width: 11px; height: 11px; }
+  #legend-sheet .legend-sep { margin: 8px 0; }
+
+  #legend-overlay {
+    display: none;
+    position: fixed; inset: 0; z-index: 24;
+    background: rgba(0,0,0,0.5);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    opacity: 0;
+    transition: opacity 0.25s;
+  }
+  #legend-overlay.open { opacity: 1; }
+
+  #panel-handle {
+    display: none;
+    width: 36px; height: 4px; border-radius: 2px;
+    background: rgba(255,255,255,0.15);
+    margin: 12px auto 0; flex-shrink: 0;
+  }
+
+  @media (max-width: 700px) {
+    #controls { display: none; }
+    #legend { display: none; }
+    #stats { display: none; }
+    #header { padding: 16px 16px; }
+    #header h1 { font-size: 15px; }
+    #header p { font-size: 11px; }
+    #mobile-bar { display: flex; }
+    #legend-sheet { display: block; }
+    #legend-overlay { display: block; }
+    #panel-handle { display: block; }
+
+    #panel {
+      top: auto; left: 0; right: 0; bottom: 0;
+      width: 100%; height: 72vh;
+      border-left: none; border-top: 1px solid var(--border);
+      border-radius: 20px 20px 0 0;
+      transform: translateY(100%);
+    }
+    #panel.open { transform: translateY(0); }
+    #panel-header { padding: 16px 20px 14px; }
+    #panel-title { font-size: 18px; }
+    #panel-body { padding: 20px 20px 80px; }
+    #panel-close { top: 14px; right: 16px; width: 32px; height: 32px; }
+  }
+
+  @media (min-width: 701px) and (max-width: 1024px) {
+    :root { --panel-w: 380px; }
+    #header { padding: 20px 24px; }
+    #header h1 { font-size: 16px; }
+    #legend { bottom: 20px; left: 20px; }
+    #stats { bottom: 20px; right: 20px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="graph-container">
+  <svg id="graph">
+    <defs>
+      <filter id="glow-soft">
+        <feGaussianBlur stdDeviation="3" result="blur"/>
+        <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+      </filter>
+    </defs>
+    <g id="g-links"></g>
+    <g id="g-nodes"></g>
+  </svg>
+</div>
+
+<div id="header">
+  <h1>My Knowledge Network</h1>
+  <p>Socio-technical field · <span id="node-count">0</span> nodes · <span id="link-count">0</span> connections</p>
+</div>
+
+<div id="controls">
+  <div id="search-wrap">
+    <span class="search-icon">⌕</span>
+    <input id="search" type="text" placeholder="Search nodes…">
+  </div>
+</div>
+
+<div id="mobile-bar">
+  <div class="search-wrap-mobile" style="position:relative;flex:1;">
+    <span class="search-icon">⌕</span>
+    <input id="search-mobile" type="text" placeholder="Search nodes…">
+  </div>
+  <button id="legend-toggle">Filter</button>
+</div>
+
+<div id="legend-overlay"></div>
+<div id="legend-sheet">
+  <div id="legend-sheet-handle"></div>
+  <div class="legend-section-label">Node Types</div>
+  <div class="legend-item" data-type="source"><div class="legend-dot" style="background:var(--c-source)"></div><span class="legend-label">Source</span></div>
+  <div class="legend-sep"></div>
+  <div class="legend-section-label">Entity Types</div>
+  <div class="legend-item" data-type="construct"><div class="legend-dot" style="background:var(--c-construct)"></div><span class="legend-label">Construct</span></div>
+  <div class="legend-item" data-type="dataset"><div class="legend-dot" style="background:var(--c-dataset)"></div><span class="legend-label">Dataset</span></div>
+  <div class="legend-item" data-type="method"><div class="legend-dot" style="background:var(--c-method)"></div><span class="legend-label">Method</span></div>
+  <div class="legend-item" data-type="metric"><div class="legend-dot" style="background:var(--c-metric)"></div><span class="legend-label">Metric</span></div>
+  <div class="legend-item" data-type="theory"><div class="legend-dot" style="background:var(--c-theory)"></div><span class="legend-label">Theory</span></div>
+</div>
+
+<div id="legend">
+  <div class="legend-section-label">Node Types</div>
+  <div class="legend-item" data-type="source"><div class="legend-dot" style="background:var(--c-source)"></div><span class="legend-label">Source</span></div>
+  <div class="legend-sep"></div>
+  <div class="legend-section-label">Entity Types</div>
+  <div class="legend-item" data-type="construct"><div class="legend-dot" style="background:var(--c-construct)"></div><span class="legend-label">Construct</span></div>
+  <div class="legend-item" data-type="dataset"><div class="legend-dot" style="background:var(--c-dataset)"></div><span class="legend-label">Dataset</span></div>
+  <div class="legend-item" data-type="method"><div class="legend-dot" style="background:var(--c-method)"></div><span class="legend-label">Method</span></div>
+  <div class="legend-item" data-type="metric"><div class="legend-dot" style="background:var(--c-metric)"></div><span class="legend-label">Metric</span></div>
+  <div class="legend-item" data-type="theory"><div class="legend-dot" style="background:var(--c-theory)"></div><span class="legend-label">Theory</span></div>
+</div>
+
+<div id="stats"></div>
+
+<div id="panel">
+  <div id="panel-handle"></div>
+  <button id="panel-close">✕</button>
+  <div id="panel-header">
+    <div id="panel-type-badge">
+      <div class="badge-dot" id="badge-dot"></div>
+      <span id="badge-text">Source</span>
+    </div>
+    <div id="panel-title">—</div>
+    <div id="panel-meta"></div>
+  </div>
+  <div id="panel-body"></div>
+</div>
+
+<script>
+// ── DATA (injected at build time) ────────────────────────────────────────────
+const GRAPH = /*__GRAPH_DATA__*/null;
+
+const typeColor = {
+  source:    'oklch(72% 0.12 72)',
+  construct: 'oklch(68% 0.18 290)',
+  dataset:   'oklch(68% 0.18 168)',
+  method:    'oklch(68% 0.18 46)',
+  metric:    'oklch(68% 0.18 218)',
+  theory:    'oklch(68% 0.18 352)',
+};
+const typeRadius = { source: 10, construct: 7, dataset: 7, method: 7, metric: 7, theory: 7 };
+
+const nodes = GRAPH.nodes.map(n => ({ ...n }));
+const links = GRAPH.links.map(l => ({ ...l }));
+
+const nodeMap = {};
+nodes.forEach(n => nodeMap[n.id] = n);
+
+document.getElementById('node-count').textContent = nodes.length;
+document.getElementById('link-count').textContent = links.length;
+
+const stats = {};
+nodes.forEach(n => { stats[n.type] = (stats[n.type] || 0) + 1; });
+const typeLabels = { source: 'Sources', construct: 'Constructs', dataset: 'Datasets', method: 'Methods', metric: 'Metrics', theory: 'Theories' };
+document.getElementById('stats').innerHTML = ['source','theory','construct','method','dataset','metric']
+  .filter(t => stats[t])
+  .map(t => `<span><b>${stats[t]}</b> ${typeLabels[t]}</span>`).join('');
+
+function getTypeColor(type) { return typeColor[type] || '#888'; }
+
+const svg = d3.select('#graph');
+const gLinks = d3.select('#g-links');
+const gNodes = d3.select('#g-nodes');
+
+let width = window.innerWidth;
+let height = window.innerHeight;
+
+let linkStrength = 0.18, charge = -220, nodeScale = 1;
+
+const simulation = d3.forceSimulation(nodes)
+  .force('link', d3.forceLink(links).id(d => d.id).strength(linkStrength).distance(d => {
+    const s = d.source.type || 'entity', t = d.target.type || 'entity';
+    if (s === 'source' || t === 'source') return 90;
+    return 65;
+  }))
+  .force('charge', d3.forceManyBody().strength(charge))
+  .force('center', d3.forceCenter(width / 2, height / 2))
+  .force('collision', d3.forceCollide(d => (typeRadius[d.type] || 7) * nodeScale + 14));
+
+const linkSel = gLinks.selectAll('line.link').data(links).enter().append('line').attr('class', 'link');
+
+const nodeGroup = gNodes.selectAll('g.node-group').data(nodes).enter().append('g').attr('class', 'node-group')
+  .call(d3.drag().on('start', dragStart).on('drag', dragged).on('end', dragEnd));
+
+nodeGroup.append('circle')
+  .attr('class', 'node-circle')
+  .attr('r', d => (typeRadius[d.type] || 7) * nodeScale)
+  .attr('fill', d => getTypeColor(d.type))
+  .attr('stroke', 'rgba(0,0,0,0.3)').attr('stroke-width', 1);
+
+const labelSel = nodeGroup.append('text')
+  .attr('class', 'node-label')
+  .attr('dy', d => (typeRadius[d.type] || 7) * nodeScale + 12)
+  .attr('text-anchor', 'middle')
+  .text(d => d.label);
+
+simulation.on('tick', () => {
+  linkSel.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
+         .attr('x2', d => d.target.x).attr('y2', d => d.target.y);
+  nodeGroup.attr('transform', d => `translate(${d.x},${d.y})`);
+});
+
+const zoom = d3.zoom().scaleExtent([0.2, 4]).on('zoom', e => {
+  gLinks.attr('transform', e.transform);
+  gNodes.attr('transform', e.transform);
+});
+svg.call(zoom);
+
+// ── Interaction ─────────────────────────────────────────────────────────────
+
+let selectedId = null;
+
+nodeGroup.on('click', function(event, d) { event.stopPropagation(); selectNode(d); });
+svg.on('click', () => { deselectAll(); closePanel(); });
+
+function getNeighbors(nodeId) {
+  return links.reduce((acc, l) => {
+    const sid = typeof l.source === 'object' ? l.source.id : l.source;
+    const tid = typeof l.target === 'object' ? l.target.id : l.target;
+    if (sid === nodeId) acc.add(tid);
+    if (tid === nodeId) acc.add(sid);
+    return acc;
+  }, new Set());
+}
+
+function selectNode(d) {
+  selectedId = d.id;
+  const neighbors = getNeighbors(d.id);
+  nodeGroup.classed('selected', n => n.id === d.id);
+  nodeGroup.style('opacity', n => (n.id === d.id || neighbors.has(n.id)) ? 1 : 0.25);
+  linkSel.classed('highlighted', l => {
+    const sid = l.source.id || l.source, tid = l.target.id || l.target;
+    return sid === d.id || tid === d.id;
+  });
+  linkSel.style('opacity', l => {
+    const sid = l.source.id || l.source, tid = l.target.id || l.target;
+    return (sid === d.id || tid === d.id) ? 1 : 0.15;
+  });
+  openPanel(d, neighbors);
+  const newHash = '#' + d.id;
+  if (location.hash !== newHash) history.replaceState(null, '', newHash);
+}
+
+function deselectAll() {
+  selectedId = null;
+  nodeGroup.classed('selected', false).style('opacity', 1);
+  linkSel.classed('highlighted', false).style('opacity', 1);
+}
+
+function openPanel(d, neighbors) {
+  const panel = document.getElementById('panel');
+  const title = document.getElementById('panel-title');
+  const typeBadge = document.getElementById('panel-type-badge');
+  const badgeDot = document.getElementById('badge-dot');
+  const badgeText = document.getElementById('badge-text');
+  const metaEl = document.getElementById('panel-meta');
+  const body = document.getElementById('panel-body');
+
+  const color = getTypeColor(d.type);
+  badgeDot.style.background = color;
+  badgeText.textContent = d.type.charAt(0).toUpperCase() + d.type.slice(1);
+  typeBadge.style.borderColor = `${color}55`;
+  title.textContent = d.title || d.label;
+  title.style.color = '#edf0f8';
+
+  metaEl.innerHTML = (d.meta || []).map(m => `<span class="meta-tag">${escapeHtml(m)}</span>`).join('');
+
+  // marked + raw HTML passthrough
+  marked.setOptions({ mangle: false, headerIds: false });
+  const rendered = marked.parse(d.content || `## ${d.label}\n\n*No content yet.*`);
+  body.innerHTML = rendered;
+
+  // Wire inline wikilinks
+  body.querySelectorAll('a.wikilink[data-node]').forEach(a => {
+    a.addEventListener('click', (e) => {
+      e.preventDefault();
+      const id = a.getAttribute('data-node');
+      if (nodeMap[id]) selectNode(nodeMap[id]);
+    });
+  });
+
+  if (neighbors && neighbors.size > 0) {
+    const connDiv = document.createElement('div');
+    connDiv.className = 'connected-nodes';
+    connDiv.innerHTML = `<div class="connected-label">Connected Nodes</div>`;
+    const sorted = Array.from(neighbors)
+      .map(id => nodeMap[id]).filter(Boolean)
+      .sort((a,b) => a.type.localeCompare(b.type) || a.label.localeCompare(b.label));
+    sorted.forEach(n => {
+      const chip = document.createElement('span');
+      chip.className = 'connected-chip';
+      chip.innerHTML = `<span class="chip-dot" style="background:${getTypeColor(n.type)}"></span>${escapeHtml(n.label)}`;
+      chip.addEventListener('click', () => selectNode(n));
+      connDiv.appendChild(chip);
+    });
+    body.appendChild(connDiv);
+  }
+
+  panel.classList.add('open');
+  body.scrollTop = 0;
+}
+
+function closePanel() {
+  document.getElementById('panel').classList.remove('open');
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+document.getElementById('panel-close').addEventListener('click', () => { deselectAll(); closePanel(); });
+
+function dragStart(event, d) { if (!event.active) simulation.alphaTarget(0.3).restart(); d.fx = d.x; d.fy = d.y; }
+function dragged(event, d) { d.fx = event.x; d.fy = event.y; }
+function dragEnd(event, d) { if (!event.active) simulation.alphaTarget(0); d.fx = null; d.fy = null; }
+
+// ── Search ──────────────────────────────────────────────────────────────────
+function applySearch(q) {
+  q = q.toLowerCase().trim();
+  if (!q) { nodeGroup.style('opacity', 1); linkSel.style('opacity', 1); return; }
+  const matched = new Set(nodes.filter(n =>
+    n.label.toLowerCase().includes(q) ||
+    (n.title || '').toLowerCase().includes(q) ||
+    (n.meta || []).some(m => String(m).toLowerCase().includes(q)) ||
+    (n.content || '').toLowerCase().includes(q)
+  ).map(n => n.id));
+  nodeGroup.style('opacity', n => matched.has(n.id) ? 1 : 0.12);
+  linkSel.style('opacity', l => {
+    const sid = l.source.id || l.source, tid = l.target.id || l.target;
+    return (matched.has(sid) && matched.has(tid)) ? 0.5 : 0.05;
+  });
+}
+document.getElementById('search').addEventListener('input', function() {
+  const mob = document.getElementById('search-mobile');
+  if (mob) mob.value = this.value;
+  applySearch(this.value);
+});
+const mobSearch = document.getElementById('search-mobile');
+if (mobSearch) {
+  mobSearch.addEventListener('input', function() {
+    const desk = document.getElementById('search');
+    if (desk) desk.value = this.value;
+    applySearch(this.value);
+  });
+}
+
+// ── Mobile legend sheet ─────────────────────────────────────────────────────
+const legendToggle = document.getElementById('legend-toggle');
+const legendSheet  = document.getElementById('legend-sheet');
+const legendOverlay = document.getElementById('legend-overlay');
+
+function openLegendSheet() {
+  legendSheet.classList.add('open');
+  legendOverlay.classList.add('open');
+  legendToggle && legendToggle.classList.add('active');
+}
+function closeLegendSheet() {
+  legendSheet.classList.remove('open');
+  legendOverlay.classList.remove('open');
+  legendToggle && legendToggle.classList.remove('active');
+}
+if (legendToggle) legendToggle.addEventListener('click', () => {
+  legendSheet.classList.contains('open') ? closeLegendSheet() : openLegendSheet();
+});
+if (legendOverlay) legendOverlay.addEventListener('click', closeLegendSheet);
+
+const activeTypes = new Set(Object.keys(typeColor));
+function applyTypeFilter() {
+  nodeGroup.style('opacity', n => activeTypes.has(n.type) ? 1 : 0.05);
+  linkSel.style('opacity', l => {
+    const sid = l.source.id || l.source, tid = l.target.id || l.target;
+    const sn = nodeMap[sid], tn = nodeMap[tid];
+    return (sn && tn && activeTypes.has(sn.type) && activeTypes.has(tn.type)) ? 1 : 0.03;
+  });
+}
+
+document.querySelectorAll('.legend-item').forEach(item => {
+  item.addEventListener('click', () => {
+    const type = item.dataset.type;
+    const on = activeTypes.has(type);
+    if (on) activeTypes.delete(type); else activeTypes.add(type);
+    document.querySelectorAll('.legend-item[data-type="'+type+'"]').forEach(el => {
+      el.classList.toggle('dimmed', on);
+    });
+    applyTypeFilter();
+  });
+});
+
+// ── Panel swipe-to-close (mobile) ──────────────────────────────────────────
+(function() {
+  const panel = document.getElementById('panel');
+  let startY = 0, curY = 0, dragging = false;
+
+  function onTouchStart(e) {
+    if (window.innerWidth > 700) return;
+    startY = e.touches[0].clientY; curY = startY; dragging = true;
+    panel.style.transition = 'none';
+  }
+  function onTouchMove(e) {
+    if (!dragging || window.innerWidth > 700) return;
+    curY = e.touches[0].clientY;
+    const dy = Math.max(0, curY - startY);
+    panel.style.transform = `translateY(${dy}px)`;
+  }
+  function onTouchEnd() {
+    if (!dragging || window.innerWidth > 700) return;
+    dragging = false; panel.style.transition = '';
+    const dy = curY - startY;
+    if (dy > 100) { deselectAll(); closePanel(); }
+    else panel.style.transform = '';
+  }
+
+  const handle = document.getElementById('panel-handle');
+  if (handle) {
+    handle.addEventListener('touchstart', onTouchStart, { passive: true });
+    handle.addEventListener('touchmove', onTouchMove, { passive: true });
+    handle.addEventListener('touchend', onTouchEnd);
+  }
+  panel.addEventListener('touchstart', e => {
+    if (e.touches[0].clientY - panel.getBoundingClientRect().top < 60) onTouchStart(e);
+  }, { passive: true });
+  panel.addEventListener('touchmove', onTouchMove, { passive: true });
+  panel.addEventListener('touchend', onTouchEnd);
+})();
+
+// ── Resize ──────────────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  width = window.innerWidth; height = window.innerHeight;
+  simulation.force('center', d3.forceCenter(width / 2, height / 2));
+  simulation.alpha(0.1).restart();
+});
+
+// ── Deep-link: open panel by hash ───────────────────────────────────────────
+(function() {
+  const h = decodeURIComponent((location.hash || '').slice(1));
+  if (h && nodeMap[h]) {
+    setTimeout(() => selectNode(nodeMap[h]), 300);
+  }
+})();
+</script>
+</body>
+</html>
