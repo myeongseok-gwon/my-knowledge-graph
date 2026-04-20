@@ -26,6 +26,7 @@ A parameter-efficient fine-tuning (PEFT) technique that freezes all pre-trained 
 
 - [[cheng_etal2025_lexma]] — infrastructure method | LoRA used for all fine-tuning stages; ACC adapter on attention projections + gating, TONE adapter on MLP layers; Qwen3-4B loaded in 8-bit with FP16 training on 2× NVIDIA RTX A6000 GPUs
 - [[liu_etal2025_llm_robustness]] — mentioned as a variant of supervised fine-tuning in the broader LLM fine-tuning landscape
+- [[li_etal2026_discharge_summary]] — comparison baseline | LoRA (rank 64, α 16) benchmarked against [[Quantized Low-Rank Adaptation|QLoRA]] and [[Weight-Decomposed Low-Rank Adaptation|DoRA]] on Chinese medical discharge summary generation across Qwen2-7B, Mistral-7B, and Llama3-8B. LoRA outperforms QLoRA on BERTScore / Perplexity but trails DoRA across all three base models
 
 ## Methodological Considerations
 

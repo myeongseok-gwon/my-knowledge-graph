@@ -24,6 +24,7 @@ A research method that uses human judges to assess the quality of outputs genera
 ## Papers in This Wiki
 
 - [[cheng_etal2025_lexma]] — evaluation method | Two-pronged: (1) Expert panel of 3 loan professionals rating 10 cases each on risk relevance, decision appropriateness, explainability; (2) Prolific study with 110 workers rating 5 cases each on 7 consumer dimensions (clarity, politeness, fairness, actionability, reasonableness, trustworthiness, satisfaction). IRB-approved. Paired comparison with randomized presentation order.
+- [[li_etal2026_discharge_summary]] — expert panel evaluation | Six raters (3 licensed physicians + 3 medical researchers) score randomly assigned subsets of 200 stratified-sampled AI-generated discharge summaries on 1–5 Likert across five dimensions (Accuracy, Completeness, Relevance & Clarity, Consistency, Utility). Partially overlapping assignment design; Fleiss' κ = 0.78–0.83 indicates substantial inter-rater agreement.
 
 ## Methodological Considerations
 

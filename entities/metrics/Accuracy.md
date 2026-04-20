@@ -4,8 +4,9 @@ entity_type: metric
 read: false
 aliases:
   - "Classification Accuracy"
-metric_type: "classification"
-range: "[0, 1]"
+  - "Factual Accuracy"
+metric_type: "classification / human-rated qualitative"
+range: "[0, 1] (classification) / [1, 5] (Likert)"
 direction: "higher-is-better"
 ---
 
@@ -28,6 +29,7 @@ Accuracy treats all correct predictions equally regardless of class membership, 
 ## Papers in This Wiki
 
 - [[cheng_etal2025_lexma]] — primary outcome metric | LEXMA accuracy = 0.845 (expert) / 0.825 (consumer) on HMDA mortgage approval; outperforms GPT-5 (0.639/0.679) and raw Qwen (0.627/0.632); approaches XGBoost (0.875). Reported alongside F1 to verify that gains are not concentrated on the majority class.
+- [[li_etal2026_discharge_summary]] — human-rated qualitative dimension (1–5 Likert, not classification accuracy) | Physicians and medical researchers rate factual accuracy of AI-generated discharge summaries; best model (Qwen2-7B + DoRA + Self-Evaluation) reaches 4.8 ± 0.19 vs. human-written 4.8 ± 0.11 (Fleiss' κ = 0.81); ~6% of generated summaries contain at least one minor factual inconsistency, none critical.
 
 ## Related Metrics
 

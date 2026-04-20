@@ -177,27 +177,31 @@ for (const file of sourceFiles) {
 }
 
 // ── Preprocess markdown content: images, wikilinks, highlights ──────────────
+// Also collects wikilink edges from every body (sources and entities both).
 
-function preprocess(md) {
+function preprocess(md, fromId) {
   if (!md) return '';
   let s = md;
   // Embedded image wikilinks: ![[file.png]] or [[file.png]]
   s = s.replace(/!?\[\[([^\]]+?)\]\]/g, (match, inner) => {
     const parts = inner.split('|');
-    const target = parts[0].trim();
-    const display = (parts[1] || target).trim();
+    const rawTarget = parts[0].trim();
+    const display = (parts[1] || rawTarget).trim();
+    // Strip any "#heading" or "^block" fragment for resolution purposes.
+    const target = rawTarget.split(/[#^]/)[0].trim();
     const ext = path.extname(target).toLowerCase();
     if (IMG_EXT.has(ext)) {
       const file = path.basename(target);
       return `<img class="md-img" src="assets/${encodeURIComponent(file)}" alt="${display}" />`;
     }
-    // resolve to a node id if possible
     const asSourceId = sourceByKey.get(target.toLowerCase());
     if (asSourceId) {
+      if (fromId && fromId !== asSourceId) edges.push({ source: fromId, target: asSourceId });
       return `<a class="wikilink" data-node="${asSourceId}" href="#${asSourceId}">${display}</a>`;
     }
     const asEntity = entityByKey.get(target.toLowerCase());
     if (asEntity) {
+      if (fromId && fromId !== asEntity.id) edges.push({ source: fromId, target: asEntity.id });
       return `<a class="wikilink" data-node="${asEntity.id}" href="#${asEntity.id}">${display}</a>`;
     }
     return `<span class="wikilink wikilink-dead">${display}</span>`;
@@ -208,7 +212,7 @@ function preprocess(md) {
 }
 
 for (const node of nodesById.values()) {
-  node.content = preprocess(node.content || '');
+  node.content = preprocess(node.content || '', node.id);
 }
 
 // Deduplicate edges (A-B vs B-A).
@@ -234,15 +238,12 @@ const graph = {
 fs.rmSync(OUT, { recursive: true, force: true });
 fs.mkdirSync(OUT, { recursive: true });
 
-// Copy assets (images)
+// Symlink assets/ (avoids duplicating images on disk; upload-pages-artifact
+// dereferences symlinks, so deploys still ship the actual files).
 const assetsSrc = path.join(VAULT, 'assets');
 const assetsDst = path.join(OUT, 'assets');
 if (fs.existsSync(assetsSrc)) {
-  fs.mkdirSync(assetsDst, { recursive: true });
-  for (const name of fs.readdirSync(assetsSrc)) {
-    const src = path.join(assetsSrc, name);
-    if (fs.statSync(src).isFile()) fs.copyFileSync(src, path.join(assetsDst, name));
-  }
+  fs.symlinkSync(path.relative(OUT, assetsSrc), assetsDst, 'dir');
 }
 
 const template = fs.readFileSync(TEMPLATE, 'utf8');

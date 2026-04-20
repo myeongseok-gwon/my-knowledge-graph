@@ -1,0 +1,111 @@
+{
+  "version": "1.0.0",
+  "lastScanned": 1776658978266,
+  "projectRoot": "/Users/edgar/wiki/vault",
+  "techStack": {
+    "languages": [],
+    "frameworks": [],
+    "packageManager": null,
+    "runtime": null
+  },
+  "build": {
+    "buildCommand": null,
+    "testCommand": null,
+    "lintCommand": null,
+    "devCommand": null,
+    "scripts": {}
+  },
+  "conventions": {
+    "namingStyle": null,
+    "importStyle": null,
+    "testPattern": null,
+    "fileOrganization": null
+  },
+  "structure": {
+    "isMonorepo": false,
+    "workspaces": [],
+    "mainDirectories": [
+      "assets"
+    ],
+    "gitBranches": null
+  },
+  "customNotes": [],
+  "directoryMap": {
+    "_site": {
+      "path": "_site",
+      "purpose": null,
+      "fileCount": 2,
+      "lastAccessed": 1776658978212,
+      "keyFiles": [
+        "graph.json",
+        "index.html"
+      ]
+    },
+    "assets": {
+      "path": "assets",
+      "purpose": "Static assets",
+      "fileCount": 10,
+      "lastAccessed": 1776658978214,
+      "keyFiles": [
+        "bapna_etal2025_dataanalystbot_architecture.png",
+        "cheng_etal2025_decision_correctness.png",
+        "cheng_etal2025_lexma_framework.png",
+        "image_000003_1870dee144bde9e968841ed3593351c916c62a60f23dd9b6774e354655bf5a9f.png",
+        "image_000005_9b8a7ac6f8da96a47063b57b26e8fa257c9689ba131b917e140ecc366422c283.png"
+      ]
+    },
+    "entities": {
+      "path": "entities",
+      "purpose": null,
+      "fileCount": 1,
+      "lastAccessed": 1776658978214,
+      "keyFiles": []
+    },
+    "sources": {
+      "path": "sources",
+      "purpose": null,
+      "fileCount": 6,
+      "lastAccessed": 1776658978214,
+      "keyFiles": [
+        "bapna_etal2025_agentic_ai_analytics.md",
+        "chakraborty_etal2025_persuasion_ai.md",
+        "cheng_etal2025_lexma.md",
+        "li_etal2026_chatgpt_learning.md",
+        "liu_etal2025_llm_robustness.md"
+      ]
+    },
+    "synthesis": {
+      "path": "synthesis",
+      "purpose": null,
+      "fileCount": 0,
+      "lastAccessed": 1776658978214,
+      "keyFiles": []
+    },
+    "_site/assets": {
+      "path": "_site/assets",
+      "purpose": "Static assets",
+      "fileCount": 10,
+      "lastAccessed": 1776658978214,
+      "keyFiles": [
+        "bapna_etal2025_dataanalystbot_architecture.png",
+        "cheng_etal2025_decision_correctness.png",
+        "cheng_etal2025_lexma_framework.png"
+      ]
+    }
+  },
+  "hotPaths": [
+    {
+      "path": ".site/template.html",
+      "accessCount": 9,
+      "lastAccessed": 1776663602237,
+      "type": "file"
+    },
+    {
+      "path": ".site/README.md",
+      "accessCount": 1,
+      "lastAccessed": 1776662755180,
+      "type": "file"
+    }
+  ],
+  "userDirectives": []
+}

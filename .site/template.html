@@ -7,6 +7,16 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet">
+<script>
+  // Apply saved theme before paint to avoid flash.
+  (function() {
+    try {
+      if (localStorage.getItem('theme') === 'light') {
+        document.documentElement.classList.add('light');
+      }
+    } catch (e) {}
+  })();
+</script>
 <script src="https://unpkg.com/d3@7.9.0/dist/d3.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/marked@12.0.0/marked.min.js"></script>
 
@@ -21,12 +31,46 @@
     --text-bright: #edf0f8;
     --panel-w: 440px;
 
+    --link-stroke: rgba(255,255,255,0.08);
+    --link-hi: rgba(255,255,255,0.35);
+    --label-base: rgba(200,208,224,0.32);
+    --label-hub: rgba(200,208,224,0.5);
+    --label-hover: rgba(237,240,248,0.9);
+    --label-selected: rgba(237,240,248,1);
+    --noise-opacity: 0.028;
+
     --c-source:    oklch(72% 0.12 72);
     --c-construct: oklch(68% 0.18 290);
     --c-dataset:   oklch(68% 0.18 168);
     --c-method:    oklch(68% 0.18 46);
     --c-metric:    oklch(68% 0.18 218);
     --c-theory:    oklch(68% 0.18 352);
+  }
+
+  /* ── Light mode ── */
+  :root.light {
+    --bg: #f4f1eb;
+    --bg2: #fffcf6;
+    --bg3: #edeae2;
+    --border: rgba(0,0,0,0.09);
+    --text: #3a3d4a;
+    --text-dim: #9096aa;
+    --text-bright: #16181f;
+
+    --link-stroke: rgba(0,0,0,0.1);
+    --link-hi: rgba(0,0,0,0.4);
+    --label-base: rgba(40,44,60,0.45);
+    --label-hub: rgba(40,44,60,0.7);
+    --label-hover: rgba(20,24,40,0.95);
+    --label-selected: rgba(20,24,40,1);
+    --noise-opacity: 0.018;
+
+    --c-source:    oklch(58% 0.14 72);
+    --c-construct: oklch(52% 0.20 290);
+    --c-dataset:   oklch(50% 0.20 168);
+    --c-method:    oklch(54% 0.20 46);
+    --c-metric:    oklch(50% 0.20 218);
+    --c-theory:    oklch(52% 0.20 352);
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
@@ -40,19 +84,24 @@
     width: 100vw;
   }
 
+  /* smooth theme transition */
+  body, #panel, #mobile-bar, #legend-sheet {
+    transition: background 0.3s ease, border-color 0.3s ease, color 0.3s ease;
+  }
+
   body::before {
     content: '';
     position: fixed; inset: 0; z-index: 0; pointer-events: none;
     background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
-    opacity: 0.028;
+    opacity: var(--noise-opacity);
   }
 
   #graph-container { position: fixed; inset: 0; z-index: 1; }
   svg#graph { width: 100%; height: 100%; cursor: grab; }
   svg#graph:active { cursor: grabbing; }
 
-  .link { stroke: rgba(255,255,255,0.08); stroke-width: 1; transition: stroke 0.2s; }
-  .link.highlighted { stroke: rgba(255,255,255,0.35); stroke-width: 1.5; }
+  .link { stroke: var(--link-stroke); stroke-width: 1; transition: stroke 0.2s; }
+  .link.highlighted { stroke: var(--link-hi); stroke-width: 1.5; }
 
   .node-circle { cursor: pointer; transition: r 0.15s; filter: drop-shadow(0 0 0px currentColor); }
   .node-group:hover .node-circle { filter: drop-shadow(0 0 8px currentColor); }
@@ -63,15 +112,16 @@
 
   .node-label {
     font-family: 'Space Grotesk', sans-serif;
-    font-size: 11px; font-weight: 400;
-    fill: rgba(200,208,224,0.75);
+    font-size: 7.5px; font-weight: 400;
+    letter-spacing: 0.01em;
+    fill: var(--label-base);
     pointer-events: none;
-    text-shadow: 0 0 8px rgba(0,0,0,1), 0 1px 3px rgba(0,0,0,1);
+    transition: fill 0.3s ease, font-size 0.15s;
   }
-
-  #header { position: fixed; top: 0; left: 0; z-index: 10; padding: 28px 32px; pointer-events: none; }
-  #header h1 { font-size: 18px; font-weight: 600; letter-spacing: -0.02em; color: var(--text-bright); margin-bottom: 4px; }
-  #header p { font-size: 12px; color: var(--text-dim); font-weight: 300; letter-spacing: 0.02em; }
+  /* When two labels overlap, semi-transparent fills blend so both stay legible. */
+  .node-group:hover .node-label { fill: var(--label-hover); font-size: 10px; }
+  .node-group.selected .node-label { fill: var(--label-selected); font-size: 10px; font-weight: 500; }
+  .node-label.hub { fill: var(--label-hub); font-size: 8.5px; }
 
   #controls { position: fixed; top: 24px; right: 24px; z-index: 10; display: flex; align-items: center; gap: 10px; }
 
@@ -295,13 +345,51 @@
     margin: 12px auto 0; flex-shrink: 0;
   }
 
+  /* ── Mode toggle button ── */
+  #mode-toggle, #mode-toggle-mobile {
+    background: rgba(255,255,255,0.05);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    cursor: pointer;
+    font-size: 14px;
+    width: 32px; height: 32px;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, border-color 0.15s;
+    flex-shrink: 0;
+  }
+  #mode-toggle:hover { background: rgba(255,255,255,0.1); border-color: rgba(255,255,255,0.18); }
+  #mode-toggle-mobile { width: 40px; height: 40px; font-size: 15px; border-radius: 10px; }
+
+  :root.light #mode-toggle,
+  :root.light #mode-toggle-mobile {
+    background: rgba(0,0,0,0.05);
+    border-color: rgba(0,0,0,0.12);
+  }
+  :root.light #mode-toggle:hover,
+  :root.light #mode-toggle-mobile:hover { background: rgba(0,0,0,0.1); }
+
+  /* light-mode panel + component touch-ups */
+  :root.light #panel { box-shadow: -8px 0 40px rgba(0,0,0,0.12); }
+  :root.light #legend-sheet { box-shadow: 0 -8px 40px rgba(0,0,0,0.1); }
+  :root.light #panel-body blockquote { color: #6070a0; }
+  :root.light #panel-body code { background: rgba(0,0,0,0.07); }
+  :root.light #panel-body pre { background: rgba(0,0,0,0.05); }
+  :root.light #panel-body mark { background: rgba(230, 190, 90, 0.22); color: #4a3d12; }
+  :root.light .connected-chip { background: rgba(0,0,0,0.04); }
+  :root.light .connected-chip:hover { background: rgba(0,0,0,0.09); }
+  :root.light #search { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.12); color: var(--text); }
+  :root.light #search:focus { border-color: rgba(0,0,0,0.28); background: rgba(0,0,0,0.08); }
+  :root.light #search-mobile { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.12); color: var(--text); }
+  :root.light #legend-toggle { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.12); color: var(--text); }
+  :root.light #legend-toggle:hover, :root.light #legend-toggle.active { background: rgba(0,0,0,0.1); }
+  :root.light #mobile-bar { background: rgba(244,241,235,0.94); border-color: rgba(0,0,0,0.1); }
+  :root.light .node-circle { stroke: rgba(0,0,0,0.15); }
+
   @media (max-width: 700px) {
     #controls { display: none; }
     #legend { display: none; }
     #stats { display: none; }
-    #header { padding: 16px 16px; }
-    #header h1 { font-size: 15px; }
-    #header p { font-size: 11px; }
     #mobile-bar { display: flex; }
     #legend-sheet { display: block; }
     #legend-overlay { display: block; }
@@ -323,8 +411,6 @@
 
   @media (min-width: 701px) and (max-width: 1024px) {
     :root { --panel-w: 380px; }
-    #header { padding: 20px 24px; }
-    #header h1 { font-size: 16px; }
     #legend { bottom: 20px; left: 20px; }
     #stats { bottom: 20px; right: 20px; }
   }
@@ -345,16 +431,12 @@
   </svg>
 </div>
 
-<div id="header">
-  <h1>My Knowledge Network</h1>
-  <p>Socio-technical field · <span id="node-count">0</span> nodes · <span id="link-count">0</span> connections</p>
-</div>
-
 <div id="controls">
   <div id="search-wrap">
     <span class="search-icon">⌕</span>
     <input id="search" type="text" placeholder="Search nodes…">
   </div>
+  <button id="mode-toggle" title="Toggle light/dark mode" aria-label="Toggle theme">☀</button>
 </div>
 
 <div id="mobile-bar">
@@ -363,6 +445,7 @@
     <input id="search-mobile" type="text" placeholder="Search nodes…">
   </div>
   <button id="legend-toggle">Filter</button>
+  <button id="mode-toggle-mobile" title="Toggle light/dark mode" aria-label="Toggle theme">☀</button>
 </div>
 
 <div id="legend-overlay"></div>
@@ -427,9 +510,6 @@ const links = GRAPH.links.map(l => ({ ...l }));
 const nodeMap = {};
 nodes.forEach(n => nodeMap[n.id] = n);
 
-document.getElementById('node-count').textContent = nodes.length;
-document.getElementById('link-count').textContent = links.length;
-
 const stats = {};
 nodes.forEach(n => { stats[n.type] = (stats[n.type] || 0) + 1; });
 const typeLabels = { source: 'Sources', construct: 'Constructs', dataset: 'Datasets', method: 'Methods', metric: 'Metrics', theory: 'Theories' };
@@ -446,17 +526,71 @@ const gNodes = d3.select('#g-nodes');
 let width = window.innerWidth;
 let height = window.innerHeight;
 
-let linkStrength = 0.18, charge = -220, nodeScale = 1;
+// Precompute degree so higher-degree nodes get stronger pull (FA2-style).
+const degree = Object.create(null);
+links.forEach(l => {
+  const s = typeof l.source === 'object' ? l.source.id : l.source;
+  const t = typeof l.target === 'object' ? l.target.id : l.target;
+  degree[s] = (degree[s] || 0) + 1;
+  degree[t] = (degree[t] || 0) + 1;
+});
+nodes.forEach(n => { n.degree = degree[n.id] || 0; });
+
+// Per-type centroids so same-type nodes cluster (the Obsidian "galaxy" look).
+const typeList = ['source','theory','construct','method','dataset','metric'];
+const typeCentroids = {};
+typeList.forEach((t, i) => {
+  const angle = (i / typeList.length) * Math.PI * 2 - Math.PI / 2;
+  const radius = 0.28;
+  typeCentroids[t] = { dx: Math.cos(angle) * radius, dy: Math.sin(angle) * radius };
+});
+
+let nodeScale = 1;
+
+// Custom ForceAtlas2-style repulsion: O(n²), fine at this scale, and its
+// degree-weighted falloff gives much tighter hubs than d3-forceManyBody.
+function forceAtlas2Repulse(strength) {
+  let ns;
+  function force(alpha) {
+    const k = strength * alpha;
+    for (let i = 0; i < ns.length; i++) {
+      const a = ns[i];
+      for (let j = i + 1; j < ns.length; j++) {
+        const b = ns[j];
+        let dx = b.x - a.x, dy = b.y - a.y;
+        let d2 = dx * dx + dy * dy;
+        if (d2 < 0.01) { dx = (Math.random() - 0.5); dy = (Math.random() - 0.5); d2 = dx*dx + dy*dy; }
+        const dist = Math.sqrt(d2);
+        const rep = k * (a.degree + 1) * (b.degree + 1) / dist;
+        const fx = dx / dist * rep, fy = dy / dist * rep;
+        a.vx -= fx; a.vy -= fy;
+        b.vx += fx; b.vy += fy;
+      }
+    }
+  }
+  force.initialize = (_ns) => { ns = _ns; };
+  return force;
+}
 
 const simulation = d3.forceSimulation(nodes)
-  .force('link', d3.forceLink(links).id(d => d.id).strength(linkStrength).distance(d => {
-    const s = d.source.type || 'entity', t = d.target.type || 'entity';
-    if (s === 'source' || t === 'source') return 90;
-    return 65;
-  }))
-  .force('charge', d3.forceManyBody().strength(charge))
-  .force('center', d3.forceCenter(width / 2, height / 2))
-  .force('collision', d3.forceCollide(d => (typeRadius[d.type] || 7) * nodeScale + 14));
+  .force('link', d3.forceLink(links).id(d => d.id)
+    .strength(l => {
+      // Hub sources anchor their entities; entity–entity slightly looser.
+      const s = l.source.type || '', t = l.target.type || '';
+      return (s === 'source' || t === 'source') ? 0.9 : 0.6;
+    })
+    .distance(l => {
+      const s = l.source.type || '', t = l.target.type || '';
+      return (s === 'source' || t === 'source') ? 60 : 40;
+    }))
+  .force('charge', forceAtlas2Repulse(3.0))
+  .force('gravityX', d3.forceX(width / 2).strength(n => 0.06 + 0.02 * Math.min(n.degree, 8)))
+  .force('gravityY', d3.forceY(height / 2).strength(n => 0.06 + 0.02 * Math.min(n.degree, 8)))
+  .force('cluster', d3.forceX(n => width/2 + width * (typeCentroids[n.type]?.dx || 0)).strength(0.04))
+  .force('clusterY', d3.forceY(n => height/2 + height * (typeCentroids[n.type]?.dy || 0)).strength(0.04))
+  .force('collision', d3.forceCollide(d => (typeRadius[d.type] || 7) * nodeScale + 6))
+  .velocityDecay(0.5)
+  .alphaDecay(0.02);
 
 const linkSel = gLinks.selectAll('line.link').data(links).enter().append('line').attr('class', 'link');
 
@@ -469,11 +603,18 @@ nodeGroup.append('circle')
   .attr('fill', d => getTypeColor(d.type))
   .attr('stroke', 'rgba(0,0,0,0.3)').attr('stroke-width', 1);
 
+function labelText(d) {
+  const s = String(d.label || '');
+  // Hubs get full label, peripheral nodes get a trimmed version.
+  const cap = (d.degree >= 3) ? 28 : 18;
+  return s.length > cap ? s.slice(0, cap - 1) + '…' : s;
+}
+
 const labelSel = nodeGroup.append('text')
-  .attr('class', 'node-label')
-  .attr('dy', d => (typeRadius[d.type] || 7) * nodeScale + 12)
+  .attr('class', d => 'node-label' + (d.degree >= 3 ? ' hub' : ''))
+  .attr('dy', d => (typeRadius[d.type] || 7) * nodeScale + 10)
   .attr('text-anchor', 'middle')
-  .text(d => d.label);
+  .text(labelText);
 
 simulation.on('tick', () => {
   linkSel.attr('x1', d => d.source.x).attr('y1', d => d.source.y)
@@ -542,13 +683,16 @@ function openPanel(d, neighbors) {
   badgeText.textContent = d.type.charAt(0).toUpperCase() + d.type.slice(1);
   typeBadge.style.borderColor = `${color}55`;
   title.textContent = d.title || d.label;
-  title.style.color = '#edf0f8';
 
   metaEl.innerHTML = (d.meta || []).map(m => `<span class="meta-tag">${escapeHtml(m)}</span>`).join('');
 
-  // marked + raw HTML passthrough
+  // Strip the leading H1 — the panel header already shows the title,
+  // so a body that starts with "# Title" would render it twice.
+  let content = d.content || `## ${d.label}\n\n*No content yet.*`;
+  content = content.replace(/^\s*#\s+[^\n]+\n+/, '');
+
   marked.setOptions({ mangle: false, headerIds: false });
-  const rendered = marked.parse(d.content || `## ${d.label}\n\n*No content yet.*`);
+  const rendered = marked.parse(content);
   body.innerHTML = rendered;
 
   // Wire inline wikilinks
@@ -708,9 +852,32 @@ document.querySelectorAll('.legend-item').forEach(item => {
 // ── Resize ──────────────────────────────────────────────────────────────────
 window.addEventListener('resize', () => {
   width = window.innerWidth; height = window.innerHeight;
-  simulation.force('center', d3.forceCenter(width / 2, height / 2));
-  simulation.alpha(0.1).restart();
+  simulation.force('gravityX', d3.forceX(width / 2).strength(n => 0.06 + 0.02 * Math.min(n.degree, 8)));
+  simulation.force('gravityY', d3.forceY(height / 2).strength(n => 0.06 + 0.02 * Math.min(n.degree, 8)));
+  simulation.force('cluster',  d3.forceX(n => width/2 + width * (typeCentroids[n.type]?.dx || 0)).strength(0.04));
+  simulation.force('clusterY', d3.forceY(n => height/2 + height * (typeCentroids[n.type]?.dy || 0)).strength(0.04));
+  simulation.alpha(0.3).restart();
 });
+
+// ── Theme toggle ────────────────────────────────────────────────────────────
+(function() {
+  const root = document.documentElement;
+  const btns = [
+    document.getElementById('mode-toggle'),
+    document.getElementById('mode-toggle-mobile'),
+  ].filter(Boolean);
+  function syncIcons() {
+    const icon = root.classList.contains('light') ? '☾' : '☀';
+    btns.forEach(b => { b.textContent = icon; });
+  }
+  function toggle() {
+    const isLight = root.classList.toggle('light');
+    try { localStorage.setItem('theme', isLight ? 'light' : 'dark'); } catch (e) {}
+    syncIcons();
+  }
+  syncIcons();
+  btns.forEach(b => b.addEventListener('click', toggle));
+})();
 
 // ── Deep-link: open panel by hash ───────────────────────────────────────────
 (function() {
